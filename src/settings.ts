@@ -26,7 +26,24 @@ export class ZohoZnoteImportSettingTab extends PluginSettingTab {
 
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'zoho-znote-import', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'zoho-znote-import',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Save named mapping profiles for custom notebook folders and YAML frontmatter fields',
+							'Compare a later Zoho export against a baseline Card index.json using card IDs and SHA-256 hashes',
+							'Route new and changed cards into a separate review folder while leaving baseline notes untouched',
+						],
+					});
+				},
+			},
+			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{ name: 'Local import', desc: 'Use the import command to select one native export ZIP and a new output folder.' },
 			{ name: 'Saved profiles (Pro)', desc: `${this.plugin.settings.profiles.length} local profiles. Save and select profiles in the import dialog.` },
 		];
