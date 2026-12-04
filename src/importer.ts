@@ -14,7 +14,8 @@ export interface Plan {
 	assets: { path: string; data: Uint8Array }[]; warnings: string[]; folder: string;
 }
 export function safeName(value: string): string {
-	let s = Array.from(value.normalize('NFC')).map(c => c.charCodeAt(0) < 32 ? ' ' : c).join('').replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+	if (typeof value !== 'string') return 'Untitled';
+	let s = Array.from(value.replace(/^\uFEFF/, '').normalize('NFC')).map(c => c.charCodeAt(0) < 32 ? ' ' : c).join('').replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim();
 	// Cut by code point, then strip again: a cut can split a surrogate pair or end on a space or dot.
 	s = Array.from(s).slice(0, 100).join('').replace(/^[. ]+|[. ]+$/g, '');
 	if (!s) s = 'Untitled';
@@ -22,24 +23,26 @@ export function safeName(value: string): string {
 	return s;
 }
 export function safeFolder(value: string): string {
-	const path = value.trim();
+	const path = typeof value === 'string' ? value.replace(/^\uFEFF/, '').trim() : '';
 	if (!safeArchivePath(path) || path.split('/').some(p => p.startsWith('.') || p !== safeName(p))) throw new Error('Use a new vault folder without reserved characters or dot segments.');
 	return normalizePath(path);
 }
 function xmlDocument(xml: string): Document {
-	if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('XML declarations are not supported.');
-	const normalized = xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_full: string, content: string) => content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+	const cleaned = xml.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+	if (/<!DOCTYPE|<!ENTITY/i.test(cleaned)) throw new Error('XML declarations are not supported.');
+	const normalized = cleaned.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_full: string, content: string) => content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
 	const doc = new DOMParser().parseFromString(normalized, 'application/xml');
 	if (doc.querySelector('parsererror') || doc.documentElement?.tagName !== 'ZNote' || !doc.querySelector('ZMeta') || !doc.querySelector('ZContent')) throw new Error('Malformed card XML.');
 	return doc;
 }
 export function readArchive(files: Record<string, Uint8Array>): Archive {
 	const result: Archive = { cards: [], warnings: [], cardCount: 0, resourceCount: 0, notebookCount: 0 };
+	if (!files || typeof files !== 'object') return result;
 	const books = new Map<string, string>();
 	for (const [path, data] of Object.entries(files)) if (path.endsWith('/meta.json') || path === 'meta.json') {
 		try {
-			const meta = JSON.parse(strFromU8(data)) as Record<string, unknown>;
-			if (meta.data_type !== 'NOTEBOOK' || typeof meta.name !== 'string') throw new Error('Invalid notebook metadata.');
+			const meta = JSON.parse(strFromU8(data).replace(/^\uFEFF/, '')) as Record<string, unknown> | null;
+			if (!meta || typeof meta !== 'object' || Array.isArray(meta) || meta.data_type !== 'NOTEBOOK' || typeof meta.name !== 'string') throw new Error('Invalid notebook metadata.');
 			books.set(path.slice(0, -'meta.json'.length), meta.name);
 		} catch { result.warnings.push(`${path}: invalid notebook metadata.`); }
 	}

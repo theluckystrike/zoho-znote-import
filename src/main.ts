@@ -11,8 +11,9 @@ import WHATS_NEW from './whats-new.json';
 
 export interface CardIndex { version: 1; cards: Record<string, { digest: string; path: string }> }
 export function parseIndex(text: string): CardIndex {
-	const index = JSON.parse(text) as CardIndex;
-	if (index.version !== 1 || !index.cards || typeof index.cards !== 'object' || Array.isArray(index.cards)) throw new Error('Invalid card index.');
+	if (typeof text !== 'string') throw new Error('Invalid card index.');
+	const index = JSON.parse(text.replace(/^\uFEFF/, '')) as CardIndex | null;
+	if (!index || typeof index !== 'object' || index.version !== 1 || !index.cards || typeof index.cards !== 'object' || Array.isArray(index.cards)) throw new Error('Invalid card index.');
 	for (const entry of Object.values(index.cards)) if (!entry || typeof entry.path !== 'string' || !/^[a-f0-9]{64}$/.test(entry.digest)) throw new Error('Invalid card index entry.');
 	return { version: 1, cards: Object.assign(Object.create(null) as CardIndex['cards'], index.cards) };
 }
@@ -37,7 +38,7 @@ export default class ZohoZnoteImportPlugin extends Plugin {
 			void pro.refresh(); this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000));
 		});
 	}
-	onunload(): void { resetPro(); }
+	onunload(): void { this.pro = null; this.busy = false; resetPro(); }
 	openImport(review = false): ImportModal { const modal = new ImportModal(this, review); this.register(() => modal.close()); modal.open(); return modal; }
 	async loadSettings(): Promise<void> { this.settings = normalizeSettings(await this.loadData() as Partial<ZohoZnoteImportSettings> | null); }
 	async saveSettings(): Promise<void> { await this.saveData(this.settings); }

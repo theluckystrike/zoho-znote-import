@@ -3,12 +3,14 @@ import { strFromU8, unzipSync } from 'fflate';
 export const MAX_ZIP = 64 * 1024 * 1024;
 export const MAX_EXPANDED = 192 * 1024 * 1024;
 export function safeArchivePath(path: string): boolean {
-	return !!path && !path.startsWith('/') && !path.includes('\\') && !path.includes(':') && !Array.from(path).some(c => c.charCodeAt(0) < 32) && path.replace(/\/$/, '').split('/').every(p => !!p && p !== '.' && p !== '..');
+	return typeof path === 'string' && !!path && !path.startsWith('/') && !path.includes('\\') && !path.includes(':') && !Array.from(path).some(c => c.charCodeAt(0) < 32) && path.replace(/\/$/, '').split('/').every(p => !!p && p !== '.' && p !== '..');
 }
 /** Read file members in memory. Reject links and extensions before the card can be written. */
 export function readTar(bytes: Uint8Array): Record<string, Uint8Array> {
+	if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw new Error('Incomplete TAR archive.');
 	const files: Record<string, Uint8Array> = Object.create(null) as Record<string, Uint8Array>;
 	let offset = 0;
+	let totalSize = 0;
 	let ended = false;
 	const text = (a: Uint8Array) => strFromU8(a).replace(/\0.*$/s, '');
 	while (offset + 512 <= bytes.length) {
@@ -29,7 +31,8 @@ export function readTar(bytes: Uint8Array): Record<string, Uint8Array> {
 		const type = h[156];
 		if (type !== 0 && type !== 48 && type !== 53) throw new Error('Unsupported TAR member type.');
 		const size = octal(h.subarray(124, 136));
-		if (size > MAX_EXPANDED || offset + 512 + size > bytes.length) throw new Error('Invalid TAR member size.');
+		totalSize += size;
+		if (size > MAX_EXPANDED || totalSize > MAX_EXPANDED || offset + 512 + size > bytes.length) throw new Error('Invalid TAR member size.');
 		if (type === 53 && size !== 0) throw new Error('Invalid TAR directory.');
 		if (type !== 53) {
 			if (files[name]) throw new Error('Duplicate TAR member.');
@@ -41,6 +44,7 @@ export function readTar(bytes: Uint8Array): Record<string, Uint8Array> {
 	return files;
 }
 export function readZip(bytes: Uint8Array): Record<string, Uint8Array> {
+	if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw new Error('Empty ZIP archive.');
 	if (bytes.length > MAX_ZIP) throw new Error('ZIP exceeds 64 MiB.');
 	let total = 0;
 	let count = 0;

@@ -5,7 +5,8 @@ import { readExport, type Profile } from './importer';
 import type ZohoZnoteImportPlugin from './main';
 
 function stringMap(text: string): Record<string, string> {
-	const value: unknown = JSON.parse(text);
+	if (typeof text !== 'string') throw new Error('Use a JSON object with string values.');
+	const value: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
 	if (!value || typeof value !== 'object' || Array.isArray(value) || Object.values(value).some(v => typeof v !== 'string')) throw new Error('Use a JSON object with string values.');
 	return value as Record<string, string>;
 }
@@ -82,5 +83,5 @@ export class ImportModal extends Modal {
 		} catch (e) { if (selection === this.fileSelectionGeneration) this.status.textContent = `Cannot read ZIP. ${e instanceof Error ? e.message : String(e)}`; }
 		finally { if (selection === this.fileSelectionGeneration) this.reading = false; }
 	}
-	onClose(): void { this.fileSelectionGeneration++; this.bytes = null; this.contentEl.empty(); }
+	onClose(): void { this.fileSelectionGeneration++; this.reading = false; this.bytes = null; this.contentEl.empty(); }
 }

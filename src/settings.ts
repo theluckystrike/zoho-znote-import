@@ -7,8 +7,15 @@ import { helloSettingItems } from './hello/settings';
 
 export interface ZohoZnoteImportSettings { profiles: Profile[] }
 export const DEFAULT_SETTINGS: ZohoZnoteImportSettings = { profiles: [] };
+function isStringMap(v: unknown): v is Record<string, string> {
+	return !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(x => typeof x === 'string');
+}
 export function normalizeSettings(saved: Partial<ZohoZnoteImportSettings> | null | undefined): ZohoZnoteImportSettings {
-	return { profiles: Array.isArray(saved?.profiles) ? saved.profiles.filter(p => p && typeof p.name === 'string' && p.notebookFolders && p.fields) : [] };
+	return {
+		profiles: Array.isArray(saved?.profiles)
+			? saved.profiles.filter(p => !!p && typeof p.name === 'string' && p.name.trim().length > 0 && isStringMap(p.notebookFolders) && isStringMap(p.fields))
+			: [],
+	};
 }
 export class ZohoZnoteImportSettingTab extends PluginSettingTab {
 	constructor(app: ConstructorParameters<typeof PluginSettingTab>[0], public plugin: ZohoZnoteImportPlugin) { super(app, plugin); }
