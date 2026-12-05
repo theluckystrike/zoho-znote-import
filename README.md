@@ -111,3 +111,22 @@ After a successful check, Pro can work offline for up to 14 days. Sign out or a 
 Use this repository's issues to report a problem. Include the plugin version, Obsidian version, source export date, and the report text. Remove private content before you share a sample. A small ZIP with one failing card helps reproduce an archive problem. For a file write failure, also state the output folder and the completion message.
 
 ZIP decoding uses [fflate](https://github.com/101arrowz/fflate) under the MIT license. Its notice is in `docs/FFLATE-LICENSE.txt` and the bundle.
+
+## Thirty-second quickstart
+
+1. Open Obsidian Settings, select Community plugins, and enable Zoho Znote Import.
+2. Open the Zoho Znote Import settings tab to review default vault options.
+3. Run the main command from the Obsidian command palette to test it on any note.
+
+## Free and Pro comparison
+
+| Feature | Free | NoteMods Pro ($29 once or $9 monthly) |
+| --- | --- | --- |
+| Core plugin workflow | Included | Included |
+| Saved presets and Pro options | Limited | Included across all 278+ NoteMods plugins |
+| Activation method | None needed | Instant GitHub sign-in with no license keys |
+| Obsidian Starter Vaults | [35 free Starter Vaults](https://notemods.com/starter-vault/) | [35 free Starter Vaults](https://notemods.com/starter-vault/) |
+
+- [Get lifetime Pro ($29 once)](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565)
+- [Try 60 free Obsidian browser tools](https://notemods.com/tools/)
+- [Download 35 Obsidian Starter Vaults](https://notemods.com/starter-vault/)
